@@ -2,6 +2,7 @@ import Layout from "@/components/Layout";
 import ImageUpload from "@/components/ImageUpload";
 import UsageBanner from "@/components/UsageBanner";
 import ImageSizeControls from "@/components/ImageSizeControls";
+import ToolAbout from "@/components/ToolAbout";
 import { SliderControl } from "@/components/advanced/Controls";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Download, Loader as Loader2, ArrowLeft } from "lucide-react";
@@ -925,10 +926,17 @@ const ToolPage = () => {
               </div>
             </div>
           )}
+          <ToolAbout toolId={toolId || ""} />
         </div>
       </section>
     </Layout>
   );
 };
 
-export default ToolPage;
+// Remount per tool so settings and the uploaded image never leak from one tool to the next.
+const ToolPageRoute = () => {
+  const { toolId } = useParams<{ toolId: string }>();
+  return <ToolPage key={toolId} />;
+};
+
+export default ToolPageRoute;
