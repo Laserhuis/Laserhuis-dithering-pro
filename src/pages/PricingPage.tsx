@@ -85,7 +85,8 @@ const PricingPage = () => {
             </div>
           </div>
 
-          <h2 className="text-center text-lg font-bold text-foreground mb-6">Subscriptions</h2>
+          <h2 className="text-center text-lg font-bold text-foreground mb-1">Subscriptions</h2>
+          <p className="text-center text-xs text-muted-foreground mb-6">Unlimited images on every material. Two ruined slate tiles or tumblers cost more than a month of Pro.</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
             {PRICING_PLANS.map((plan) => (
               <div key={plan.id} className="rounded-xl border p-5 flex flex-col relative border-border bg-card shadow-sm hover:border-primary/40 transition-colors">
@@ -94,6 +95,9 @@ const PricingPage = () => {
                   <span className="text-3xl font-extrabold text-foreground">€{plan.price.toFixed(2)}</span>
                   <span className="text-sm text-muted-foreground">/{plan.period}</span>
                 </div>
+                {plan.id === "biannual" && <p className="text-xs font-semibold text-primary">€5.00/month · save 29% vs monthly</p>}
+                {plan.id === "yearly" && <p className="text-xs font-semibold text-primary">€4.17/month · save 40% vs monthly</p>}
+                {plan.id === "lifetime" && <p className="text-xs font-semibold text-primary">Pays for itself in under 3 years</p>}
                 <ul className="space-y-2 mb-6 flex-1 mt-4">
                   {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-2 text-xs text-foreground">

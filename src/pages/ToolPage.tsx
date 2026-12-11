@@ -8,6 +8,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { Download, Loader as Loader2, ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { canProcess, recordUsage } from "@/lib/usageLimit";
+import { showUpgradeNudge } from "@/lib/upgradeNudge";
 import { analyzeImage } from "@/lib/imageAnalysis";
 import { SLIDER_TOOLTIPS } from "@/lib/sliderTooltips";
 import {
@@ -791,6 +792,7 @@ const ToolPage = () => {
     const result = getToolResultForExport();
     if (!result || typeof result === "string") return;
     downloadImageWithDPI(result, dpi, `laserhuis-${toolId}.png`);
+    showUpgradeNudge();
   }, [dpi, getToolResultForExport, toolId]);
 
   const handleDownloadSVG = useCallback(() => {
@@ -804,6 +806,7 @@ const ToolPage = () => {
       outputHeight || image.naturalHeight,
       dpi,
     );
+    showUpgradeNudge();
   }, [dpi, getToolResultForExport, image, outputHeight, outputWidth, toolId]);
 
   // Debounced processing

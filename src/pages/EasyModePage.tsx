@@ -8,6 +8,8 @@ import BeforeAfterSlider from "@/components/BeforeAfterSlider";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Download, Loader as Loader2, RotateCcw, Crop, Type, Sparkles } from "lucide-react";
 import { canProcess, recordUsage } from "@/lib/usageLimit";
+import { readDeepLink } from "@/lib/deepLink";
+import { showUpgradeNudge } from "@/lib/upgradeNudge";
 import { analyzeImage, type ImageAnalysis } from "@/lib/imageAnalysis";
 import { SLIDER_TOOLTIPS } from "@/lib/sliderTooltips";
 import {
@@ -28,8 +30,8 @@ const EasyModePage = () => {
   const [originalUrl, setOriginalUrl] = useState<string>("");
   const [processedUrl, setProcessedUrl] = useState<string>("");
   const [processing, setProcessing] = useState(false);
-  const [selectedMaterial, setSelectedMaterial] = useState<string>("plywood");
-  const [options, setOptions] = useState<ProcessingOptions>(() => optionsFromPreset(MATERIAL_PRESETS[0]));
+  const [selectedMaterial, setSelectedMaterial] = useState<string>(() => readDeepLink().material ?? "plywood");
+  const [options, setOptions] = useState<ProcessingOptions>(() => optionsFromPreset(MATERIAL_PRESETS.find((p) => p.id === readDeepLink().material) ?? MATERIAL_PRESETS[0]));
   const [showCrop, setShowCrop] = useState(false);
   const [showText, setShowText] = useState(false);
   const [textLayers, setTextLayers] = useState<TextLayer[]>([]);
@@ -133,6 +135,7 @@ const EasyModePage = () => {
     } else {
       downloadImageWithDPI(processed, dpi, `laserhuis-${selectedMaterial}.png`);
     }
+    showUpgradeNudge();
   };
 
   const sliders = [

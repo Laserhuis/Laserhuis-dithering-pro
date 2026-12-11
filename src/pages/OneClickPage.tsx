@@ -5,9 +5,11 @@ import ImageSizeControls from "@/components/ImageSizeControls";
 import ImageCropTool from "@/components/ImageCropTool";
 import TextOverlayTool, { bakeTextLayers, DraggableTextLayer, type TextLayer } from "@/components/TextOverlayTool";
 import BeforeAfterSlider from "@/components/BeforeAfterSlider";
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Download, ArrowRight, Loader as Loader2, Check, Crop, Type, Sparkles } from "lucide-react";
 import { canProcess, recordUsage } from "@/lib/usageLimit";
+import { readDeepLink } from "@/lib/deepLink";
+import { showUpgradeNudge } from "@/lib/upgradeNudge";
 import { analyzeImage, type ImageAnalysis } from "@/lib/imageAnalysis";
 import {
   MATERIAL_PRESETS,
@@ -81,6 +83,16 @@ const OneClickPage = () => {
     });
   }, [image, outputWidth, outputHeight]);
 
+  // Deep link (?material=slate): process with that material as soon as an image is uploaded.
+  const deepLinkMaterial = useRef(readDeepLink().material);
+  useEffect(() => {
+    if (step === 2 && image && deepLinkMaterial.current) {
+      const id = deepLinkMaterial.current;
+      deepLinkMaterial.current = undefined;
+      handleMaterialSelect(id);
+    }
+  }, [step, image, handleMaterialSelect]);
+
   const getProcessedOutputForExport = useCallback(() => {
     if (!image || !selectedMaterial) return null;
     const preset = MATERIAL_PRESETS.find((p) => p.id === selectedMaterial);
@@ -105,6 +117,7 @@ const OneClickPage = () => {
     } else {
       downloadImageWithDPI(processed, dpi, `laserhuis-${selectedMaterial}.png`);
     }
+    showUpgradeNudge();
   };
 
   return (
