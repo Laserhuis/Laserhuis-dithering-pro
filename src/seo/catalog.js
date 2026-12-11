@@ -74,6 +74,14 @@ export const TOOL_CATALOG = [
         "about": "Blue noise dithering produces a film-like grain without any visible grid or pattern. It looks natural on almost every material and is especially good for glass and acrylic."
       },
       {
+        "id": "green-noise",
+        "name": "Green Noise",
+        "desc": "Clustered, robust grain. Fewer isolated dots — less bleeding on wood, leather and cork.",
+        "keyword": "green noise dithering",
+        "bestFor": "wood, leather, cork, bleeding materials",
+        "about": "Green noise dithering groups dots into small clusters instead of scattering single pixels. Clusters survive the laser much better than isolated dots, so you get cleaner tones on materials that char or bleed, with an adjustable cluster size."
+      },
+      {
         "id": "bayer-dither",
         "name": "Bayer Ordered",
         "desc": "Configurable 2×2 to 16×16 matrix. Great for metal and glass.",
@@ -88,6 +96,14 @@ export const TOOL_CATALOG = [
         "keyword": "halftone dots",
         "bestFor": "wood signs, posters, cutting boards",
         "about": "Convert your photo into classic AM halftone dots like a newspaper print. Dot size and screen angle are adjustable so the dots match your laser spot size."
+      },
+      {
+        "id": "halftone-hex",
+        "name": "Hexagonal Halftone",
+        "desc": "Honeycomb halftone grid for smoother tones and a premium engraved look.",
+        "keyword": "hexagonal halftone",
+        "bestFor": "wood signs, slate, anodized aluminum",
+        "about": "Hexagonal halftone places dots on a honeycomb grid. Hexagonal packing covers the surface more evenly than a square grid, giving smoother gradients and a distinctive premium look. Dot size, angle and dot gain are adjustable."
       },
       {
         "id": "halftone-lines",

@@ -14,6 +14,8 @@ const ICONS: Record<string, LucideIcon> = {
   "burkes": Grid3X3,
   "riemersma": Zap,
   "blue-noise": Waves,
+  "green-noise": Waves,
+  "halftone-hex": Hash,
   "bayer-dither": Grid3X3,
   "halftone": CircleDot,
   "halftone-lines": Minus,

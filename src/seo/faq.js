@@ -10,7 +10,7 @@ export const ALL_FAQS = [
   { cat: "Modes & Tools", q: "Which mode should I choose?", a: "Start with Auto for quick results. Use Guided when you want a bit more control. Expert is for power users who want full creative freedom." },
   { cat: "Modes & Tools", q: "What is the Toolset?", a: "The Toolset is a collection of standalone image processing tools including AI upscaling, background removal, dithering, halftone, and more." },
   { cat: "Technical", q: "What image formats are supported?", a: "Upload JPG, PNG, SVG, BMP, or WebP images. There's no file size or resolution limit. Output is always optimized PNG." },
-  { cat: "Technical", q: "What is dithering?", a: "Dithering converts grayscale images into black and white dot patterns that lasers can engrave. Laserhuis offers 13 algorithms optimized for different materials." },
+  { cat: "Technical", q: "What is dithering?", a: "Dithering converts grayscale images into black and white dot patterns that lasers can engrave. Laserhuis offers 20+ algorithms (error diffusion, blue and green noise, Bayer, halftone dots, hexagonal halftone and more) optimized for different materials." },
   { cat: "Technical", q: "What DPI should I use?", a: "We recommend 300-500 DPI for most projects. Laserhuis handles image preparation, and your laser software controls the DPI setting." },
   { cat: "Pricing", q: "Is Laserhuis free to use?", a: "Yes! Guests can process 1 image per day. Registered users get 3 free images daily. Subscriptions start at €7.00/month for unlimited usage." },
   { cat: "Pricing", q: "Can I cancel anytime?", a: "Yes. All subscriptions can be cancelled at any time with no contracts or cancellation fees." },

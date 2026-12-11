@@ -51,7 +51,7 @@ const modeData = {
       "100+ professional filters and effects",
       "Save & load custom workflows",
       "Unlimited undo/redo history",
-      "13 dithering algorithms",
+      "20+ dithering algorithms",
       "Curves, levels, and histogram tools",
       "Batch processing for subscribers",
     ],
