@@ -5,12 +5,13 @@ import ImageSizeControls from "@/components/ImageSizeControls";
 import ImageCropTool from "@/components/ImageCropTool";
 import TextOverlayTool, { bakeTextLayers, DraggableTextLayer, type TextLayer } from "@/components/TextOverlayTool";
 import Histogram from "@/components/advanced/Histogram";
+import VisionAnalysis from "@/components/advanced/VisionAnalysis";
 import { SliderControl, CheckboxControl, SectionHeader } from "@/components/advanced/Controls";
 import { DITHERING_OPTIONS, DITHER_CATEGORIES } from "@/components/advanced/DitheringOptions";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Download, Loader2, RotateCcw, Undo2, Redo2, Save, FolderOpen, ZoomIn, ZoomOut, FileCode, Box, Crop, Type } from "lucide-react";
 import { canProcess, recordUsage } from "@/lib/usageLimit";
-import { analyzeImage } from "@/lib/imageAnalysis";
+import { analyzeImage, type ImageAnalysis } from "@/lib/imageAnalysis";
 import { SLIDER_TOOLTIPS } from "@/lib/sliderTooltips";
 import {
   MATERIAL_PRESETS,
@@ -26,6 +27,7 @@ import {
   imageToSVG,
   generate3DIllusion,
   resizeImageData,
+  previewOnMaterial,
   type ProcessingOptions,
   DEFAULT_OPTIONS,
 } from "@/lib/imageProcessing";
@@ -46,11 +48,14 @@ const AdvancedModePage = () => {
   const [originalUrl, setOriginalUrl] = useState("");
   const [processing, setProcessing] = useState(false);
   const [options, setOptions] = useState<ProcessingOptions>({ ...DEFAULT_OPTIONS });
+  const [analysis, setAnalysis] = useState<ImageAnalysis | null>(null);
   const [history, setHistory] = useState<ProcessingOptions[]>([{ ...DEFAULT_OPTIONS }]);
   const [historyIdx, setHistoryIdx] = useState(0);
   const [activeTab, setActiveTab] = useState<TabId>("adjust");
+  const [previewMode, setPreviewMode] = useState<"dither" | "simulation">("dither");
   const [zoom, setZoom] = useState(100);
   const [processedImageData, setProcessedImageData] = useState<ImageData | null>(null);
+  const [simulationMaterial, setSimulationMaterial] = useState("plywood");
   const [savedWorkflows, setSavedWorkflows] = useState<{ name: string; options: ProcessingOptions }[]>(() => {
     try { return JSON.parse(localStorage.getItem("laserhuis-workflows") || "[]"); } catch { return []; }
   });
@@ -73,9 +78,9 @@ const AdvancedModePage = () => {
   const processedContainerRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
-  const handleImageLoaded = useCallback((img: HTMLImageElement) => {
+  const handleImageLoaded = useCallback(async (img: HTMLImageElement) => {
     if (!canProcess()) return;
-    recordUsage();
+    await recordUsage();
     setImage(img);
     setOriginalUrl(img.src);
     setProcessedImageData(null);
@@ -84,6 +89,7 @@ const AdvancedModePage = () => {
     // Auto-analyze and apply smart settings
     try {
       const a = analyzeImage(img);
+      setAnalysis(a);
       const smartOpts: ProcessingOptions = {
         ...options,
         brightness: a.suggestedBrightness,
@@ -96,6 +102,9 @@ const AdvancedModePage = () => {
         midtoneBalance: a.suggestedMidtoneBalance,
         highlightProtection: a.suggestedHighlightProtection,
         shadowDetail: a.suggestedShadowDetail,
+        dotGain: a.suggestedDotGain,
+        adaptiveDithering: a.suggestedAdaptiveDithering,
+        greenNoiseSize: a.suggestedGreenNoiseSize,
       };
       setOptions(smartOpts);
       pushHistory(smartOpts);
@@ -141,7 +150,8 @@ const AdvancedModePage = () => {
             canvas.height = processed.height;
             const ctx = canvas.getContext("2d")!;
             ctx.imageSmoothingEnabled = false;
-            ctx.putImageData(processed, 0, 0);
+            const preview = previewMode === "simulation" ? previewOnMaterial(processed, simulationMaterial) : processed;
+            ctx.putImageData(preview, 0, 0);
           }
         } catch (e) {
           console.error("Processing error:", e);
@@ -150,7 +160,7 @@ const AdvancedModePage = () => {
       });
     }, 80);
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [image, options, outputWidth, outputHeight]);
+  }, [image, options, outputWidth, outputHeight, previewMode, simulationMaterial]);
 
   const pushHistory = (newOptions: ProcessingOptions) => {
     const newHistory = history.slice(0, historyIdx + 1);
@@ -188,6 +198,16 @@ const AdvancedModePage = () => {
     const updated = savedWorkflows.filter((_, i) => i !== idx);
     setSavedWorkflows(updated);
     localStorage.setItem("laserhuis-workflows", JSON.stringify(updated));
+  };
+
+  const applyRecommendedMaterial = (materialId: string) => {
+    const preset = MATERIAL_PRESETS.find((p) => p.id === materialId);
+    if (!preset) return;
+    setSimulationMaterial(materialId);
+    setPreviewMode("simulation");
+    const o = optionsFromPreset(preset);
+    setOptions(o);
+    pushHistory(o);
   };
 
   const handleAutoLevels = () => {
@@ -325,6 +345,8 @@ const AdvancedModePage = () => {
                   />
                 )}
 
+                <VisionAnalysis analysis={analysis} onApplyRecommendation={applyRecommendedMaterial} />
+
                 {/* Tabs */}
                 <div className="grid grid-cols-3 gap-0.5 rounded-lg bg-card border border-border p-0.5 text-[11px]">
                   {TABS.map((tab) => (
@@ -404,6 +426,14 @@ const AdvancedModePage = () => {
                       <CheckboxControl label="Enable Dithering" checked={options.ditherEnabled} onChange={v => updateOption("ditherEnabled", v)} />
                       {options.ditherEnabled && (
                         <div className="space-y-2">
+                          <SectionHeader>A++++ Enhancements</SectionHeader>
+                          <SliderControl label="Dot Gain Compensation" value={options.dotGain} min={0} max={50} step={1} onChange={v => updateOption("dotGain", v)} unit="%" tooltip={SLIDER_TOOLTIPS.dotGain} defaultValue={0} />
+                          <CheckboxControl label="Adaptive Dithering" checked={options.adaptiveDithering} onChange={v => updateOption("adaptiveDithering", v)} description="Intensity-aware diffusion weights" />
+                          {options.dithering === "green-noise" && (
+                            <SliderControl label="Green Noise Cluster" value={options.greenNoiseSize} min={1} max={8} step={0.5} onChange={v => updateOption("greenNoiseSize", v)} tooltip={SLIDER_TOOLTIPS.greenNoiseSize} defaultValue={2} />
+                          )}
+                          <div className="h-2" />
+                          <SectionHeader>General Controls</SectionHeader>
                           <SliderControl label="Dither Strength" value={options.ditherStrength} min={5} max={100} step={1} onChange={v => updateOption("ditherStrength", v)} unit="%" tooltip={SLIDER_TOOLTIPS.ditherStrength} />
                           <SliderControl label="Dot Size" value={options.dotSize} min={1} max={12} step={0.5} onChange={v => updateOption("dotSize", v)} tooltip={SLIDER_TOOLTIPS.dotSize} />
                           <SliderControl label="Line Spacing" value={options.lineSpacing} min={1} max={24} step={0.5} onChange={v => updateOption("lineSpacing", v)} unit="px" tooltip={SLIDER_TOOLTIPS.lineSpacing} />
@@ -538,7 +568,24 @@ const AdvancedModePage = () => {
 
               {/* ===== RIGHT PANEL: CANVAS PREVIEW ===== */}
               <div className="min-h-0" ref={previewContainerRef}>
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-0.5">
+                    <button onClick={() => setPreviewMode("dither")}
+                      className={`px-2 py-1 text-[10px] font-semibold rounded-md transition-colors ${previewMode === "dither" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>Dither</button>
+                    <button onClick={() => setPreviewMode("simulation")}
+                      className={`px-2 py-1 text-[10px] font-semibold rounded-md transition-colors ${previewMode === "simulation" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>Material</button>
+                  </div>
+                  {previewMode === "simulation" && (
+                    <select value={simulationMaterial} onChange={(e) => setSimulationMaterial(e.target.value)}
+                      className="rounded border border-border bg-card px-2 py-1 text-[10px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary h-7">
+                      {materialCategories.map(cat => (
+                        <optgroup key={cat} label={cat}>
+                          {MATERIAL_PRESETS.filter(p => p.category === cat).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        </optgroup>
+                      ))}
+                    </select>
+                  )}
+                  <div className="w-px h-4 bg-border mx-1" />
                   <button onClick={() => setZoom(z => Math.max(25, z - 25))} className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"><ZoomOut className="h-4 w-4" /></button>
                   <span className="text-xs text-muted-foreground tabular-nums w-10 text-center">{zoom}%</span>
                   <button onClick={() => setZoom(z => Math.min(400, z + 25))} className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"><ZoomIn className="h-4 w-4" /></button>
@@ -550,7 +597,7 @@ const AdvancedModePage = () => {
                     </div>
                   )}
                   {processedImageData && (
-                    <span className="text-[10px] text-muted-foreground ml-auto">{processedImageData.width}×{processedImageData.height}px @ {dpi} DPI</span>
+                    <span className="text-[10px] text-muted-foreground ml-auto hidden sm:inline">{processedImageData.width}×{processedImageData.height}px @ {dpi} DPI</span>
                   )}
                 </div>
                 <div className="grid md:grid-cols-2 gap-3 overflow-auto max-h-[calc(100vh-160px)]">

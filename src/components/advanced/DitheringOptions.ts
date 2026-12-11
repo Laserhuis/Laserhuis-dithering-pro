@@ -16,10 +16,12 @@ export const DITHERING_OPTIONS: { value: DitheringAlgorithm; label: string; desc
   { value: "bayer8", label: "Bayer 8×8", desc: "Fine grid pattern", category: "Ordered" },
   { value: "bayer16", label: "Bayer 16×16", desc: "Ultra-fine grid, smooth tones", category: "Ordered" },
   { value: "blue-noise", label: "Blue Noise", desc: "Organic, film-like grain", category: "Ordered" },
+  { value: "green-noise", label: "Green Noise", desc: "Clustered robust grain", category: "Ordered" },
   { value: "ordered", label: "Ordered 4×4", desc: "Classic ordered dither", category: "Ordered" },
   { value: "random", label: "Random / White Noise", desc: "Random threshold per pixel", category: "Ordered" },
   // Pattern
   { value: "halftone-dot", label: "Halftone Dots", desc: "Newspaper-style AM dots", category: "Pattern" },
+  { value: "halftone-hex", label: "Hexagonal Halftone", desc: "A++++ honeycomb grid", category: "Pattern" },
   { value: "halftone-line", label: "Halftone Lines", desc: "Parallel line screening", category: "Pattern" },
   { value: "crosshatch", label: "Crosshatch", desc: "Pen-and-ink crosshatching", category: "Pattern" },
   { value: "spiral", label: "Spiral", desc: "Concentric spiral pattern", category: "Pattern" },

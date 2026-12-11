@@ -8,7 +8,7 @@ import BeforeAfterSlider from "@/components/BeforeAfterSlider";
 import { useState, useCallback, useRef } from "react";
 import { Download, ArrowRight, Loader as Loader2, Check, Crop, Type, Sparkles } from "lucide-react";
 import { canProcess, recordUsage } from "@/lib/usageLimit";
-import { analyzeImage } from "@/lib/imageAnalysis";
+import { analyzeImage, type ImageAnalysis } from "@/lib/imageAnalysis";
 import {
   MATERIAL_PRESETS,
   optionsFromPreset,
@@ -35,21 +35,21 @@ const OneClickPage = () => {
   const [outputHeight, setOutputHeight] = useState(0);
   const [dpi, setDpi] = useState(300);
   const previewRef = useRef<HTMLDivElement>(null);
+  const [analysis, setAnalysis] = useState<ImageAnalysis | null>(null);
 
   const materialCategories = [...new Set(MATERIAL_PRESETS.map(p => p.category))];
 
-  const handleImageLoaded = useCallback((img: HTMLImageElement) => {
+  const handleImageLoaded = useCallback(async (img: HTMLImageElement) => {
     if (!canProcess()) return;
-    recordUsage();
+    await recordUsage();
     setImage(img);
     setOriginalUrl(img.src);
-    setProcessedUrl("");
     setSelectedMaterial("");
     setOutputWidth(img.naturalWidth);
     setOutputHeight(img.naturalHeight);
     setStep(2);
-    // Auto-analyze image for smart material selection hint
-    try { analyzeImage(img); } catch {}
+    // Auto-analyze image for smart material recommendation
+    try { setAnalysis(analyzeImage(img)); } catch {}
   }, []);
 
   const handleCrop = (croppedImg: HTMLImageElement) => {
@@ -150,15 +150,23 @@ const OneClickPage = () => {
                       <div key={cat} className="mb-4">
                         <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-2">{cat}</p>
                         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                          {MATERIAL_PRESETS.filter(p => p.category === cat).map((preset) => (
-                            <button key={preset.id} onClick={() => handleMaterialSelect(preset.id)} disabled={processing}
-                              className={`rounded-lg border p-2.5 text-left transition-all text-xs ${
-                                selectedMaterial === preset.id ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-card hover:border-primary/40"
-                              } ${processing ? "opacity-50" : ""}`}>
-                              <p className="font-semibold text-foreground truncate">{preset.name}</p>
-                              <p className="text-[10px] text-muted-foreground truncate">{preset.description}</p>
-                            </button>
-                          ))}
+                          {MATERIAL_PRESETS.filter(p => p.category === cat).map((preset) => {
+                            const isRecommended = analysis?.recommendedMaterialId === preset.id;
+                            return (
+                              <button key={preset.id} onClick={() => handleMaterialSelect(preset.id)} disabled={processing}
+                                className={`rounded-lg border p-2.5 text-left transition-all text-xs relative ${
+                                  selectedMaterial === preset.id ? "border-primary bg-primary/10 ring-1 ring-primary" : isRecommended ? "border-primary/40 bg-primary/5 hover:border-primary/60" : "border-border bg-card hover:border-primary/40"
+                                } ${processing ? "opacity-50" : ""}`}>
+                                {isRecommended && (
+                                  <div className="absolute -top-2 -right-1 bg-primary text-primary-foreground text-[8px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5 shadow-sm">
+                                    <Sparkles className="h-2 w-2" /> REC
+                                  </div>
+                                )}
+                                <p className="font-semibold text-foreground truncate">{preset.name}</p>
+                                <p className="text-[10px] text-muted-foreground truncate">{preset.description}</p>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     ))}

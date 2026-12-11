@@ -47,7 +47,7 @@ const Footer = () => (
       </div>
 
       <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-3">
-        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Laserhuis. All rights reserved.</p>
+        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} LaserHuis. All rights reserved. v1.2.0-A++++</p>
         <p className="text-xs text-muted-foreground">Made for the laser engraving community</p>
       </div>
     </div>

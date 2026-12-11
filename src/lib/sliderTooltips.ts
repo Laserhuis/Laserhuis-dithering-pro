@@ -14,6 +14,9 @@ export const SLIDER_TOOLTIPS: Record<string, string> = {
   dotSize: "Size of halftone dots or dither cells. Larger = coarser pattern. Match to your laser's minimum spot size.",
   lineSpacing: "Distance between halftone lines. Larger spacing = coarser pattern. 3-6px works well for most lasers.",
   angle: "Rotation angle for halftone patterns. 45° is standard. Different angles create different visual textures.",
+  dotGain: "Compensates for physical laser dot size (kerf). Higher values 'thin' black areas to maintain detail on bleeding materials.",
+  greenNoiseSize: "Controls the clustering size for Green Noise. Higher = coarser, more robust clusters for difficult materials.",
+  adaptiveDithering: "Modulates dither weights based on local brightness. Reduces 'worm' artifacts in extreme highlights and shadows.",
 
   // Unsharp Mask
   unsharpRadius: "USM blur radius in pixels. Higher = affects larger features. 1-3 for fine detail, 3-8 for overall sharpening.",
