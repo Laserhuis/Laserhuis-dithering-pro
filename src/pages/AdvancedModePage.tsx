@@ -11,6 +11,8 @@ import { DITHERING_OPTIONS, DITHER_CATEGORIES } from "@/components/advanced/Dith
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Download, Loader2, RotateCcw, Undo2, Redo2, Save, FolderOpen, ZoomIn, ZoomOut, FileCode, Box, Crop, Type } from "lucide-react";
 import { canProcess, recordUsage } from "@/lib/usageLimit";
+import { readDeepLink } from "@/lib/deepLink";
+import { showUpgradeNudge } from "@/lib/upgradeNudge";
 import { analyzeImage, type ImageAnalysis } from "@/lib/imageAnalysis";
 import { SLIDER_TOOLTIPS } from "@/lib/sliderTooltips";
 import {
@@ -106,8 +108,16 @@ const AdvancedModePage = () => {
         adaptiveDithering: a.suggestedAdaptiveDithering,
         greenNoiseSize: a.suggestedGreenNoiseSize,
       };
-      setOptions(smartOpts);
-      pushHistory(smartOpts);
+      // Deep link (?material=…&algo=…) from laserhuis.com content pages
+      const link = readDeepLink();
+      const linkedPreset = MATERIAL_PRESETS.find((p) => p.id === link.material);
+      const finalOpts: ProcessingOptions = {
+        ...(linkedPreset ? optionsFromPreset(linkedPreset) : smartOpts),
+        ...(link.algo ? { dithering: link.algo, ditherEnabled: true } : {}),
+      };
+      if (linkedPreset) { setSimulationMaterial(linkedPreset.id); }
+      setOptions(finalOpts);
+      pushHistory(finalOpts);
     } catch {}
   }, []);
 
@@ -255,6 +265,7 @@ const AdvancedModePage = () => {
     } else {
       downloadImageWithDPI(processed, dpi, "laserhuis-advanced.png");
     }
+    showUpgradeNudge();
   };
 
   const handleDownloadBMP = () => {

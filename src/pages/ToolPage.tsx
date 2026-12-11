@@ -2,11 +2,13 @@ import Layout from "@/components/Layout";
 import ImageUpload from "@/components/ImageUpload";
 import UsageBanner from "@/components/UsageBanner";
 import ImageSizeControls from "@/components/ImageSizeControls";
+import ToolAbout from "@/components/ToolAbout";
 import { SliderControl } from "@/components/advanced/Controls";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Download, Loader as Loader2, ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { canProcess, recordUsage } from "@/lib/usageLimit";
+import { showUpgradeNudge } from "@/lib/upgradeNudge";
 import { analyzeImage } from "@/lib/imageAnalysis";
 import { SLIDER_TOOLTIPS } from "@/lib/sliderTooltips";
 import {
@@ -54,12 +56,14 @@ const TOOLS: Record<string, ToolDef> = {
   dithering: {
     name: "Floyd-Steinberg Dithering",
     description: "Apply Floyd-Steinberg error-diffusion dithering optimized for diode laser engraving.",
-    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "floyd-steinberg", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0 }),
+    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "floyd-steinberg", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0, dotGain: p?.dotGain ?? 0, adaptiveDithering: (p?.adaptive ?? 0) >= 1 }),
     params: [
       { key: "threshold", label: "Threshold", min: 0, max: 255, step: 1, default: 128 },
       { key: "strength", label: "Strength", min: 5, max: 100, step: 1, default: 100 },
       { key: "brightness", label: "Brightness", min: -100, max: 100, step: 1, default: 0 },
       { key: "contrast", label: "Contrast", min: -100, max: 100, step: 1, default: 0 },
+      { key: "dotGain", label: "Dot Gain %", min: 0, max: 50, step: 1, default: 0 },
+      { key: "adaptive", label: "Adaptive (1=on)", min: 0, max: 1, step: 1, default: 0 },
     ],
   },
   halftone: {
@@ -292,56 +296,66 @@ const TOOLS: Record<string, ToolDef> = {
   "atkinson": {
     name: "Atkinson Dither",
     description: "Classic Atkinson dithering that preserves highlights — ideal for portraits on wood.",
-    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "atkinson", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0 }),
+    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "atkinson", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0, dotGain: p?.dotGain ?? 0, adaptiveDithering: (p?.adaptive ?? 0) >= 1 }),
     params: [
       { key: "threshold", label: "Threshold", min: 0, max: 255, step: 1, default: 128 },
       { key: "strength", label: "Strength", min: 5, max: 100, step: 1, default: 100 },
       { key: "brightness", label: "Brightness", min: -100, max: 100, step: 1, default: 0 },
       { key: "contrast", label: "Contrast", min: -100, max: 100, step: 1, default: 0 },
+      { key: "dotGain", label: "Dot Gain %", min: 0, max: 50, step: 1, default: 0 },
+      { key: "adaptive", label: "Adaptive (1=on)", min: 0, max: 1, step: 1, default: 0 },
     ],
   },
   "jarvis": {
     name: "Jarvis-Judice-Ninke",
     description: "Smooth gradient dithering with wide error distribution — great for detailed engravings.",
-    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "jarvis", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0 }),
+    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "jarvis", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0, dotGain: p?.dotGain ?? 0, adaptiveDithering: (p?.adaptive ?? 0) >= 1 }),
     params: [
       { key: "threshold", label: "Threshold", min: 0, max: 255, step: 1, default: 128 },
       { key: "strength", label: "Strength", min: 5, max: 100, step: 1, default: 100 },
       { key: "brightness", label: "Brightness", min: -100, max: 100, step: 1, default: 0 },
       { key: "contrast", label: "Contrast", min: -100, max: 100, step: 1, default: 0 },
+      { key: "dotGain", label: "Dot Gain %", min: 0, max: 50, step: 1, default: 0 },
+      { key: "adaptive", label: "Adaptive (1=on)", min: 0, max: 1, step: 1, default: 0 },
     ],
   },
   stucki: {
     name: "Stucki Dither",
     description: "High-quality error diffusion with smooth tonal transitions.",
-    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "stucki", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0 }),
+    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "stucki", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0, dotGain: p?.dotGain ?? 0, adaptiveDithering: (p?.adaptive ?? 0) >= 1 }),
     params: [
       { key: "threshold", label: "Threshold", min: 0, max: 255, step: 1, default: 128 },
       { key: "strength", label: "Strength", min: 5, max: 100, step: 1, default: 100 },
       { key: "brightness", label: "Brightness", min: -100, max: 100, step: 1, default: 0 },
       { key: "contrast", label: "Contrast", min: -100, max: 100, step: 1, default: 0 },
+      { key: "dotGain", label: "Dot Gain %", min: 0, max: 50, step: 1, default: 0 },
+      { key: "adaptive", label: "Adaptive (1=on)", min: 0, max: 1, step: 1, default: 0 },
     ],
   },
   sierra: {
     name: "Sierra Dither",
     description: "Fast error diffusion with good detail preservation.",
-    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "sierra", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0 }),
+    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "sierra", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0, dotGain: p?.dotGain ?? 0, adaptiveDithering: (p?.adaptive ?? 0) >= 1 }),
     params: [
       { key: "threshold", label: "Threshold", min: 0, max: 255, step: 1, default: 128 },
       { key: "strength", label: "Strength", min: 5, max: 100, step: 1, default: 100 },
       { key: "brightness", label: "Brightness", min: -100, max: 100, step: 1, default: 0 },
       { key: "contrast", label: "Contrast", min: -100, max: 100, step: 1, default: 0 },
+      { key: "dotGain", label: "Dot Gain %", min: 0, max: 50, step: 1, default: 0 },
+      { key: "adaptive", label: "Adaptive (1=on)", min: 0, max: 1, step: 1, default: 0 },
     ],
   },
   burkes: {
     name: "Burkes Dither",
     description: "Balanced speed and quality error diffusion.",
-    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "burkes", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0 }),
+    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "burkes", threshold: p?.threshold ?? 128, ditherStrength: p?.strength ?? 100, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0, dotGain: p?.dotGain ?? 0, adaptiveDithering: (p?.adaptive ?? 0) >= 1 }),
     params: [
       { key: "threshold", label: "Threshold", min: 0, max: 255, step: 1, default: 128 },
       { key: "strength", label: "Strength", min: 5, max: 100, step: 1, default: 100 },
       { key: "brightness", label: "Brightness", min: -100, max: 100, step: 1, default: 0 },
       { key: "contrast", label: "Contrast", min: -100, max: 100, step: 1, default: 0 },
+      { key: "dotGain", label: "Dot Gain %", min: 0, max: 50, step: 1, default: 0 },
+      { key: "adaptive", label: "Adaptive (1=on)", min: 0, max: 1, step: 1, default: 0 },
     ],
   },
   threshold: {
@@ -394,12 +408,36 @@ const TOOLS: Record<string, ToolDef> = {
       { key: "contrast", label: "Contrast", min: -100, max: 100, step: 1, default: 0 },
     ],
   },
+  "green-noise": {
+    name: "Green Noise Dither",
+    description: "Clustered, robust grain that holds up on difficult materials — fewer isolated dots, less bleeding on wood, leather and cork.",
+    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "green-noise", greenNoiseSize: p?.cluster ?? 2, dotGain: p?.dotGain ?? 0, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0 }),
+    params: [
+      { key: "cluster", label: "Cluster Size", min: 1, max: 8, step: 0.5, default: 2 },
+      { key: "dotGain", label: "Dot Gain %", min: 0, max: 50, step: 1, default: 0 },
+      { key: "brightness", label: "Brightness", min: -100, max: 100, step: 1, default: 0 },
+      { key: "contrast", label: "Contrast", min: -100, max: 100, step: 1, default: 0 },
+    ],
+  },
+  "halftone-hex": {
+    name: "Hexagonal Halftone",
+    description: "Honeycomb-grid halftone dots — denser packing than square halftone for smoother tones and a premium engraved look.",
+    process: (imgData, p) => processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: "halftone-hex", dotSize: p?.dotSize ?? 3, angle: p?.angle ?? 0, dotGain: p?.dotGain ?? 0, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0 }),
+    params: [
+      { key: "dotSize", label: "Dot Size", min: 1, max: 12, step: 0.5, default: 3 },
+      { key: "angle", label: "Angle", min: 0, max: 180, step: 1, default: 0 },
+      { key: "dotGain", label: "Dot Gain %", min: 0, max: 50, step: 1, default: 0 },
+      { key: "brightness", label: "Brightness", min: -100, max: 100, step: 1, default: 0 },
+      { key: "contrast", label: "Contrast", min: -100, max: 100, step: 1, default: 0 },
+    ],
+  },
   "bayer-dither": {
     name: "Bayer Ordered Dither",
     description: "Classic ordered dither with configurable matrix size (2×2 to 16×16).",
     process: (imgData, p) => {
-      const sizes: Record<number, any> = { 2: "bayer2", 4: "bayer4", 8: "bayer8", 16: "bayer16" };
-      const algo = sizes[p?.size ?? 4] || "bayer4";
+      const size = p?.size ?? 4;
+      const nearest = [2, 4, 8, 16].reduce((a, b) => (Math.abs(b - size) < Math.abs(a - size) ? b : a));
+      const algo = (`bayer${nearest}`) as "bayer2" | "bayer4" | "bayer8" | "bayer16";
       return processImage(imgData, { ...DEFAULT_OPTIONS, grayscale: true, ditherEnabled: true, dithering: algo, brightness: p?.brightness ?? 0, contrast: p?.contrast ?? 0 });
     },
     params: [
@@ -754,6 +792,7 @@ const ToolPage = () => {
     const result = getToolResultForExport();
     if (!result || typeof result === "string") return;
     downloadImageWithDPI(result, dpi, `laserhuis-${toolId}.png`);
+    showUpgradeNudge();
   }, [dpi, getToolResultForExport, toolId]);
 
   const handleDownloadSVG = useCallback(() => {
@@ -767,6 +806,7 @@ const ToolPage = () => {
       outputHeight || image.naturalHeight,
       dpi,
     );
+    showUpgradeNudge();
   }, [dpi, getToolResultForExport, image, outputHeight, outputWidth, toolId]);
 
   // Debounced processing
@@ -925,10 +965,17 @@ const ToolPage = () => {
               </div>
             </div>
           )}
+          <ToolAbout toolId={toolId || ""} />
         </div>
       </section>
     </Layout>
   );
 };
 
-export default ToolPage;
+// Remount per tool so settings and the uploaded image never leak from one tool to the next.
+const ToolPageRoute = () => {
+  const { toolId } = useParams<{ toolId: string }>();
+  return <ToolPage key={toolId} />;
+};
+
+export default ToolPageRoute;

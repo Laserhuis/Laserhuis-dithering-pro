@@ -1,24 +1,26 @@
+import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Seo from "@/components/Seo";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
-import LaserImagePreparation from "./pages/LaserImagePreparation.tsx";
-import OneClickPage from "./pages/OneClickPage.tsx";
-import EasyModePage from "./pages/EasyModePage.tsx";
-import AdvancedModePage from "./pages/AdvancedModePage.tsx";
-import ToolsetPage from "./pages/ToolsetPage.tsx";
-import ToolPage from "./pages/ToolPage.tsx";
-import FAQPage from "./pages/FAQPage.tsx";
-import ContactPage from "./pages/ContactPage.tsx";
-import PricingPage from "./pages/PricingPage.tsx";
-import LoginPage from "./pages/LoginPage.tsx";
-import SignupPage from "./pages/SignupPage.tsx";
-import AdminDashboard from "./pages/AdminDashboard.tsx";
-import UserDashboard from "./pages/UserDashboard.tsx";
-import TutorialPage from "./pages/TutorialPage.tsx";
+const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const LaserImagePreparation = lazy(() => import("./pages/LaserImagePreparation.tsx"));
+const OneClickPage = lazy(() => import("./pages/OneClickPage.tsx"));
+const EasyModePage = lazy(() => import("./pages/EasyModePage.tsx"));
+const AdvancedModePage = lazy(() => import("./pages/AdvancedModePage.tsx"));
+const ToolsetPage = lazy(() => import("./pages/ToolsetPage.tsx"));
+const ToolPage = lazy(() => import("./pages/ToolPage.tsx"));
+const FAQPage = lazy(() => import("./pages/FAQPage.tsx"));
+const ContactPage = lazy(() => import("./pages/ContactPage.tsx"));
+const PricingPage = lazy(() => import("./pages/PricingPage.tsx"));
+const LoginPage = lazy(() => import("./pages/LoginPage.tsx"));
+const SignupPage = lazy(() => import("./pages/SignupPage.tsx"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard.tsx"));
+const UserDashboard = lazy(() => import("./pages/UserDashboard.tsx"));
+const TutorialPage = lazy(() => import("./pages/TutorialPage.tsx"));
 
 const queryClient = new QueryClient();
 
@@ -28,6 +30,8 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <Seo />
+        <Suspense fallback={<div className="min-h-screen" />}>
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/laser-image-preparation" element={<LaserImagePreparation />} />
@@ -46,6 +50,7 @@ const App = () => (
           <Route path="/dashboard" element={<UserDashboard />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

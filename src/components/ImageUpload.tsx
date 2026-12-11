@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
 interface ImageUploadProps {
   onImageLoaded: (img: HTMLImageElement, file: File) => void;
@@ -23,6 +23,22 @@ const ImageUpload = ({ onImageLoaded, className = "" }: ImageUploadProps) => {
     reader.readAsDataURL(file);
   }, [onImageLoaded]);
 
+  // Paste an image from the clipboard (Ctrl+V / Cmd+V), e.g. a screenshot.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.type.startsWith("image/"));
+      const file = item?.getAsFile();
+      if (file) {
+        e.preventDefault();
+        handleFile(file);
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [handleFile]);
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
@@ -44,7 +60,10 @@ const ImageUpload = ({ onImageLoaded, className = "" }: ImageUploadProps) => {
         type="file"
         accept="image/jpeg,image/png,image/webp,image/bmp,image/svg+xml"
         className="hidden"
-        onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
+        onChange={(e) => {
+          if (e.target.files?.[0]) handleFile(e.target.files[0]);
+          e.target.value = ""; // allow picking the same file again
+        }}
       />
       {preview ? (
         <div className="p-4">
@@ -63,6 +82,9 @@ const ImageUpload = ({ onImageLoaded, className = "" }: ImageUploadProps) => {
           </p>
           <p className="text-xs text-muted-foreground">
             JPG, PNG, WebP, BMP, SVG — No size limit
+          </p>
+          <p className="text-[11px] text-muted-foreground/80 mt-1">
+            Tip: paste a screenshot with Ctrl+V
           </p>
         </div>
       )}
